@@ -51,7 +51,7 @@ Wiederhole für jeden offenen Teilschritt:
 - [ ] Plan enthält falsche Angaben → zurück zu Phase 1, Gate 1.
 - [ ] Konkrete Probleme an Umsetzung und Implementierung → Befunde nach `review-findings.md` → zurück zu Phase 3.
 - [x] Passt alles → Learnings aus dem menschlichen Feedback in `progress.md` festhalten. Was für künftige Tickets gilt, als Vorschlag für `AGENTS.md` oder `docs/review.md` formulieren und dem Menschen zeigen.
-- [ ] Push nur auf ausdrückliche Freigabe.
+- [x] Push nur auf ausdrückliche Freigabe.
 
 ## Log
 
