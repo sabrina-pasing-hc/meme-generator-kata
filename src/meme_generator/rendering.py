@@ -6,7 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from meme_generator.fitting import initial_font_size, stroke_width
+from meme_generator.fitting import FittedCaption, fit_caption
 
 FONT_PATH = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Anton-Regular.ttf"
 FILL = "white"
@@ -29,13 +29,14 @@ class CaptionTooLong(Exception):
 
 
 @cache
-def _font(size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size)
+def _font() -> ImageFont.FreeTypeFont:
+    """The typeface; `fit_caption` picks the size."""
+    return ImageFont.truetype(FONT_PATH)
 
 
 def load_font() -> None:
     """Fail at startup, not on the first request, if the font is missing."""
-    _font(initial_font_size(1000))
+    _font()
 
 
 def render_caption(
@@ -44,25 +45,24 @@ def render_caption(
     """Return a copy of `frame` with the Caption drawn in Meme style."""
     meme = frame.copy()
     width, height = meme.size
-    size = initial_font_size(height)
-    font = _font(size)
+    font = _font()
     margin = max(4, height // 40)
     draw = ImageDraw.Draw(meme)
-    outline = stroke_width(size)
 
-    def write(xy: tuple[float, float], text: str, anchor: str) -> None:
-        draw.text(
+    def write(xy: tuple[float, float], fitted: FittedCaption, anchor: str) -> None:
+        draw.multiline_text(
             xy,
-            text.upper(),
+            "\n".join(fitted.lines),
             anchor=anchor,
-            font=font,
+            align="center",
+            font=fitted.font,
             fill=FILL,
-            stroke_width=outline,
+            stroke_width=fitted.stroke_width,
             stroke_fill=OUTLINE,
         )
 
     if top_text:
-        write((width / 2, margin), top_text, "ma")
+        write((width / 2, margin), fit_caption(top_text.upper(), meme.size, font), "ma")
     if bottom_text:
-        write((width / 2, height - margin), bottom_text, "md")
+        write((width / 2, height - margin), fit_caption(bottom_text.upper(), meme.size, font), "md")
     return meme
