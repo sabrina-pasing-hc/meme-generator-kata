@@ -1,5 +1,6 @@
 """Rendering: draw the Caption on one frame."""
 
+from enum import StrEnum
 from functools import cache
 from pathlib import Path
 
@@ -10,6 +11,21 @@ from meme_generator.fitting import initial_font_size, stroke_width
 FONT_PATH = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Anton-Regular.ttf"
 FILL = "white"
 OUTLINE = "black"
+
+
+class CaptionPosition(StrEnum):
+    """Where a Caption text stands; the value is its label on the page."""
+
+    TOP = "Top text"
+    BOTTOM = "Bottom text"
+
+
+class CaptionTooLong(Exception):
+    """A Caption text does not fit on the image, even at the smallest font size."""
+
+    def __init__(self, positions: tuple[CaptionPosition, ...]) -> None:
+        super().__init__(*positions)
+        self.positions = positions
 
 
 @cache
