@@ -29,12 +29,13 @@ packages = ["src/meme_generator"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests", "e2e"]
+extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pyright]
-include = ["src", "tests", "e2e"]
+include = ["src", "tests", "e2e", "conftest.py"]
 typeCheckingMode = "strict"
 pythonVersion = "3.13"
 venvPath = "."

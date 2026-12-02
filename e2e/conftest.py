@@ -1,5 +1,6 @@
 """Starts a real uvicorn process on a free port; tests talk to it over HTTP or through a browser."""
 
+import io
 import socket
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
+from PIL import Image
 from playwright.sync_api import ViewportSize
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -70,3 +72,11 @@ def jpeg_path() -> Path:
 @pytest.fixture
 def jpeg(jpeg_path: Path) -> bytes:
     return jpeg_path.read_bytes()
+
+
+@pytest.fixture
+def square_jpeg() -> bytes:
+    """A plain 400 × 400 px JPEG, the image size of the F3 test cases."""
+    out = io.BytesIO()
+    Image.new("RGB", (400, 400), (60, 120, 160)).save(out, format="JPEG")
+    return out.getvalue()
