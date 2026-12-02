@@ -34,25 +34,25 @@ def calculate_caption_margin(image_height: int) -> int:
 
 def fit_caption(
     text: str, image_size: tuple[int, int], font: ImageFont.FreeTypeFont
-) -> FittedCaption:
+) -> FittedCaption | None:
     """Wrap `text` at word boundaries and shrink it until the block fits.
 
     `text` is measured as given (the caller upper-cases it). `font` is the typeface;
     its size is ignored, each tried size comes from `font.font_variant(size=...)`.
-    If it does not fit at the minimum size, return it at the minimum size.
+    Return None if it does not fit at the minimum size.
     """
     width, height = image_size
     max_line_width = MAX_LINE_WIDTH_RATIO * width
     max_block_height = height * MAX_BLOCK_HEIGHT_RATIO - calculate_caption_margin(height)
     min_size = max(MIN_FONT_SIZE, height // MIN_FONT_HEIGHT_DIVISOR)
     words = text.split()
-    for size in range(initial_font_size(height), min_size, -1):
+    for size in range(initial_font_size(height), min_size - 1, -1):
         fitted = _wrap_caption(words, font.font_variant(size=size), max_line_width)
         left, top, right, bottom = measure_ink(fitted)
         block_width, block_height = right - left, bottom - top
         if block_width <= max_line_width and block_height <= max_block_height:
             return fitted
-    return _wrap_caption(words, font.font_variant(size=min_size), max_line_width)
+    return None
 
 
 def _wrap_caption(

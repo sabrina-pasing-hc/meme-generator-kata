@@ -47,7 +47,10 @@ def load_font() -> None:
 def render_caption(
     frame: Image.Image, top_text: str | None, bottom_text: str | None
 ) -> Image.Image:
-    """Return a copy of `frame` with the Caption drawn in Meme style."""
+    """Return a copy of `frame` with the Caption drawn in Meme style.
+
+    Raises CaptionTooLong naming every position whose text does not fit.
+    """
     meme = frame.copy()
     width, height = meme.size
     font = _font()
@@ -69,8 +72,16 @@ def render_caption(
             stroke_fill=OUTLINE,
         )
 
-    if top_text:
-        write(fit_caption(top_text.upper(), meme.size, font), CaptionPosition.TOP)
-    if bottom_text:
-        write(fit_caption(bottom_text.upper(), meme.size, font), CaptionPosition.BOTTOM)
+    texts = {CaptionPosition.TOP: top_text, CaptionPosition.BOTTOM: bottom_text}
+    fitted = {
+        position: fit_caption(text.upper(), meme.size, font)
+        for position, text in texts.items()
+        if text
+    }
+    too_long = tuple(position for position, caption in fitted.items() if caption is None)
+    if too_long:
+        raise CaptionTooLong(too_long)
+    for position, caption in fitted.items():
+        assert caption is not None
+        write(caption, position)
     return meme

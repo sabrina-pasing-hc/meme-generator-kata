@@ -1,23 +1,25 @@
-# Review-Befunde F3-lange-captions, Basis a1a6044
+# Review-Befunde F3-lange-captions, Basis 324c27d
 
-Teilschritt b), Runde 3. Geprüft: `git diff a1a6044 -- src tests` (uncommitted, neu `tests/caption_rules.py`), `scripts/verify.sh --fast`: lint, format, types grün; unit 8 rot / 31 grün, rot nur die Tests zu `None`/`CaptionTooLong`/422 aus c) und d) (kein Befund). Zusätzlich in einer Kopie im Scratchpad (Worktree unverändert): Mutationen in `fitting.py` und `rendering.py` gegen `pytest tests`; gerenderte Tinte für 1 bis 30 Wörter auf 7 Bildgrößen (60 × 60 bis 1600 × 400, auch 300 × 1200 und 1200 × 300), Top und Bottom.
+Teilschritt c), Diff `git diff 324c27d -- src tests` (uncommitted: `fitting.py`, `rendering.py`).
 
-## Status der Befunde aus Runde 2
+Geprüft: `scripts/verify.sh --fast` lint/format/types grün, unit 3 rot / 36 grün (rot nur T22–T24, Teilschritt d). e2e 3 rot / 5 grün (T27–T29, d/e), wie vorher. Mutationen in einer Kopie, jede von mindestens einem Test bemerkt: Untergrenze nicht mehr probiert (`min_size` statt `min_size - 1`), nur die erste Position gemeldet (`too_long[:1]`), letzte Fassung statt `None` zurückgegeben, Höhenprüfung entfernt.
 
-- **B1 [sollte] Tinte an zwei Stellen gemessen: behoben.** `multiline_textbbox` steht im Code nur noch in `measure_ink` (`fitting.py:83-96`); `fit_caption` nimmt daraus Breite/Höhe, `write` in `render_caption` (`rendering.py:57-60`) `ink_top`/`ink_bottom`. Mutationen: `height - margin - ink_bottom` → `height - margin` macht 2 Tests rot, `anchor="ma"` → `"la"` 2 Tests rot, ohne `stroke_width` in `measure_ink` 6 Tests rot. Tinte in allen 50 passenden Fällen zwischen Rand und Viertelslinie und innerhalb 5–95 % der Breite (0 Abweichungen).
-- **B2 [Hinweis] Mindestrand 4 px ohne Test:** laut `progress.md` bewusst nicht umgesetzt, kein erneuter Befund.
-- **B3 [Hinweis] Rendering-Test in `test_fitting.py`: behoben.** Test steht in `tests/test_rendering.py:79-99`, gemeinsame Regeln und Helfer in `tests/caption_rules.py`, gruppiert nach Eingaben, Messen und erwarteten Ergebnissen.
+Keine Befunde der Stufen „muss“ oder „sollte“.
 
-## B1 [Hinweis] Verschobener Test nutzt die Kurzformen seiner neuen Datei nicht
-Lens: L5 Clean Code · Ort: `tests/test_rendering.py:79`, `tests/test_rendering.py:88`
-Befund: Der nach `test_rendering.py` verschobene Test schreibt `CaptionPosition.TOP`/`CaptionPosition.BOTTOM` und baut sein Bild mit `Image.new("RGB", SQUARE, (60, 120, 160))`. Die Datei hat dafür schon `TOP, BOTTOM` (Zeile 17) und den Helfer `square_image()` (Zeile 26) mit genau diesem Bild; der Nachbartest `test_pf1_stays_inside_its_quarter_and_90_percent_of_the_width` nutzt beides.
-Warum: Qualitätsanforderungen 10 und 11 (vorhandene Helfer nutzen, Muster der Datei einhalten). Kein Einfluss auf das Verhalten, deshalb nur Hinweis.
-Vorschlag: Im verschobenen Test `[TOP, BOTTOM]`, `position is TOP` und `source = square_image()` verwenden.
+## B1 [Hinweis] `assert` nur zur Typverengung im Produktionscode
+Lens: L6 Schlanker Code · Ort: `src/meme_generator/rendering.py:85`
+Befund: `assert caption is not None` steht nur für pyright da (Typverengung: pyright weiß nach dem `raise` nicht, dass kein `None` mehr im Dict steht). Sonst gibt es in `src/` kein `assert`.
+Warum: Q1/Q11: Die Zeile bewirkt zur Laufzeit nichts und weicht vom Muster des Projekts ab. Die Auswirkung ist gering.
+Vorschlag: Behalten oder die eingepassten Captions nach der Prüfung typisiert sammeln, z. B. `drawn = {p: c for p, c in fitted.items() if c is not None}` vor dem `raise` und dann über `drawn` zeichnen. Nur umsetzen, wenn es ohne zusätzliche Zeilen geht.
 
-## B2 [Hinweis] `align="center"` in `measure_ink` ändert die genutzten Werte nicht
-Lens: L6 Schlanker Code · Ort: `src/meme_generator/fitting.py:94`
-Befund: Ohne `align="center"` bleiben alle Tests unverändert (8 rot / 31 grün). Gemessen in 72 Fällen (6 Größen, 4 mehrzeilige Texte mit ungleich breiten Zeilen, 3 Konturbreiten): Breite, `top` und `bottom` der Bounding-Box sind mit und ohne `align` gleich; nur `left` kann sich verschieben, und das nutzt kein Aufrufer.
-Warum: Qualitätsanforderung 1 (keine wirkungslosen Argumente). Dagegen spricht, dass die Messung so denselben Aufruf spiegelt wie `multiline_text` beim Zeichnen und der Docstring das zusagt; eine Wirkung auf die Breite ist bei Glyphen mit stark abweichendem Seitenabstand theoretisch denkbar, aber nicht belegt. Deshalb nur Hinweis.
-Vorschlag: Entweder `align="center"` streichen, oder bewusst stehen lassen und im Docstring von `measure_ink` mit einem Halbsatz begründen („gleiche Argumente wie beim Zeichnen“).
+## B2 [Hinweis] Veralteter Kommentar in T16
+Lens: L3 Tests · Ort: `tests/test_fitting.py:168`
+Befund: Der Kommentar „Until it reports "does not fit" (None), fit_caption returns the caption at the lower limit.“ beschreibt den Stand nach b). Seit c) gibt `fit_caption` an der Untergrenze `None` zurück.
+Warum: Der Kommentar widerspricht jetzt dem Code. Die Prüfung selbst bleibt richtig, und die Mutation „bis 19 px verkleinern“ wird weiter bemerkt.
+Vorschlag: Kommentar streichen. Die Zeile ist nicht Teil dieses Diffs, deshalb nur nebenbei, wenn die Datei ohnehin angefasst wird.
 
-Nachgeprüft ohne Befund: L1 alle b)-Tests grün; Blöcke samt Rand im Viertel (Messung oben). L2 wie in Runde 2, Logik nur verschoben. L3 Mutationen oben; ohne Breitenbedingung in `fit_caption` weiter 1 Test rot. Die doppelte Messung (`fit_caption` misst die gewählte Fassung, `render_caption` misst sie mit derselben Funktion erneut) ist eine einzige Messstelle und kostet eine Bounding-Box je Caption. L4 Umfang: nur Verschiebung der Testhelfer, Inhalte unverändert (per Diff verglichen); `measure_block` in `caption_rules.py` bleibt absichtlich unabhängig von `measure_ink`, damit die Tests das Ticket prüfen. L5 `measure_ink` hat ein Verb und sagt, was sie liefert; `caption_rules.py` wird von pytest nicht gesammelt und von pyright aufgelöst. L6 Konstanten benannt, keine neuen Literale mit fachlicher Bedeutung.
+## B3 [Hinweis] Bilder unter 76 px Höhe lehnen jede Caption ab
+Lens: L2 Grenzfälle · Ort: `src/meme_generator/fitting.py:49-55`
+Befund: Gemessen: Erst ab 76 px Bildhöhe passt eine Caption aus einem Zeichen („A“, „HI“). Darunter liefert `fit_caption` immer `None`, `render_caption` wirft `CaptionTooLong`. Vor c) wurde der Text bei 14 px gezeichnet und ragte dabei aus dem Viertel. Das entspricht dem Ticket (AK4: passt es an der Untergrenze nicht, 422). Der Implementer hat den Nebeneffekt im Log genannt.
+Warum: Die Meldung aus d) bittet darum, den Text zu kürzen. Bei einem sehr kleinen Bild hilft das nicht, ein neugieriger Nutzer stolpert darüber.
+Vorschlag: Kein Code-Umbau in c). Als Risiko in `acceptance.md` aufnehmen.
