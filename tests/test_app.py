@@ -81,6 +81,27 @@ def test_caption_too_long_is_422_naming_the_position(
     assert not any(label in body["message"] for label in not_named)
 
 
+@pytest.mark.parametrize(
+    ("long_fields", "message"),
+    [
+        (
+            ["top_text"],
+            "Too long for the image, even at the smallest font size: Top text. Please shorten it.",
+        ),
+        (
+            ["top_text", "bottom_text"],
+            "Too long for the image, even at the smallest font size: Top text and Bottom text. "
+            "Please shorten them.",
+        ),
+    ],
+)
+def test_caption_too_long_message_asks_to_shorten_one_or_both_texts(
+    client: httpx.Client, pf2_text: str, long_fields: list[str], message: str
+) -> None:
+    response = post_square_meme(client, {field: pf2_text for field in long_fields})
+    assert response.json()["message"] == message
+
+
 def test_long_caption_that_fits_is_200(client: httpx.Client, pf1_text: str) -> None:
     response = post_square_meme(client, {"top_text": pf1_text})
     assert response.status_code == 200

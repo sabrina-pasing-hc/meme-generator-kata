@@ -1,25 +1,28 @@
-# Review-Befunde F3-lange-captions, Basis 324c27d
+# Review-Befunde F3-lange-captions, Basis 677bd96
 
-Teilschritt c), Diff `git diff 324c27d -- src tests` (uncommitted: `fitting.py`, `rendering.py`).
+Teilschritte d) und e), Runde 2. Diff `git diff 677bd96 -- src tests e2e` (uncommitted: `src/meme_generator/app.py`, `tests/test_app.py`, `e2e/test_meme_page.py`; `index.html` unverändert).
 
-Geprüft: `scripts/verify.sh --fast` lint/format/types grün, unit 3 rot / 36 grün (rot nur T22–T24, Teilschritt d). e2e 3 rot / 5 grün (T27–T29, d/e), wie vorher. Mutationen in einer Kopie, jede von mindestens einem Test bemerkt: Untergrenze nicht mehr probiert (`min_size` statt `min_size - 1`), nur die erste Position gemeldet (`too_long[:1]`), letzte Fassung statt `None` zurückgegeben, Höhenprüfung entfernt.
+Geprüft: `scripts/verify.sh` komplett grün (lint, format, types, unit, e2e).
 
-Keine Befunde der Stufen „muss“ oder „sollte“.
+Mutationen in einer Kopie (danach gelöscht, Worktree unverändert):
+- Zeile `if (body.message) return …` in `index.html` entfernt → neuer e2e-Test `test_too_long_top_text_shows_the_message_as_a_sentence` rot (1 failed, 4 passed); T28/T29 bleiben wie erwartet grün.
+- `len(error.positions) > 1` zu `>= 1` geändert → neuer Unit-Test `test_caption_too_long_message_asks_to_shorten_one_or_both_texts` (Fall eine Caption, „it“) rot. Der Fall beider Captions („them“) deckt die andere Richtung ab.
 
-## B1 [Hinweis] `assert` nur zur Typverengung im Produktionscode
-Lens: L6 Schlanker Code · Ort: `src/meme_generator/rendering.py:85`
-Befund: `assert caption is not None` steht nur für pyright da (Typverengung: pyright weiß nach dem `raise` nicht, dass kein `None` mehr im Dict steht). Sonst gibt es in `src/` kein `assert`.
-Warum: Q1/Q11: Die Zeile bewirkt zur Laufzeit nichts und weicht vom Muster des Projekts ab. Die Auswirkung ist gering.
-Vorschlag: Behalten oder die eingepassten Captions nach der Prüfung typisiert sammeln, z. B. `drawn = {p: c for p, c in fitted.items() if c is not None}` vor dem `raise` und dann über `drawn` zeichnen. Nur umsetzen, wenn es ohne zusätzliche Zeilen geht.
+## Status Runde 1
 
-## B2 [Hinweis] Veralteter Kommentar in T16
-Lens: L3 Tests · Ort: `tests/test_fitting.py:168`
-Befund: Der Kommentar „Until it reports "does not fit" (None), fit_caption returns the caption at the lower limit.“ beschreibt den Stand nach b). Seit c) gibt `fit_caption` an der Untergrenze `None` zurück.
-Warum: Der Kommentar widerspricht jetzt dem Code. Die Prüfung selbst bleibt richtig, und die Mutation „bis 19 px verkleinern“ wird weiter bemerkt.
-Vorschlag: Kommentar streichen. Die Zeile ist nicht Teil dieses Diffs, deshalb nur nebenbei, wenn die Datei ohnehin angefasst wird.
+- **B1 [sollte] e2e-Tests merken rohes JSON nicht:** erledigt. Neuer Test in `e2e/test_meme_page.py:41-49` prüft den Alert-Text vollständig als Literal; T28/T29 wie entschieden unverändert. Per Mutation belegt (siehe oben).
+- **B2 [sollte] Meldungsformat als Modulkonstante:** erledigt. Meldung steht als f-String direkt im `_error`-Aufruf (`src/meme_generator/app.py:73-78`), wie die übrigen Fehlermeldungen in `create_meme`.
+- **B3 [Hinweis] „Please shorten it“ bei zwei Texten:** erledigt. „it“ bei einer, „them“ bei beiden Captions (`src/meme_generator/app.py:72`), beide Zweige mit Unit-Test (`tests/test_app.py:84-102`).
 
-## B3 [Hinweis] Bilder unter 76 px Höhe lehnen jede Caption ab
-Lens: L2 Grenzfälle · Ort: `src/meme_generator/fitting.py:49-55`
-Befund: Gemessen: Erst ab 76 px Bildhöhe passt eine Caption aus einem Zeichen („A“, „HI“). Darunter liefert `fit_caption` immer `None`, `render_caption` wirft `CaptionTooLong`. Vor c) wurde der Text bei 14 px gezeichnet und ragte dabei aus dem Viertel. Das entspricht dem Ticket (AK4: passt es an der Untergrenze nicht, 422). Der Implementer hat den Nebeneffekt im Log genannt.
-Warum: Die Meldung aus d) bittet darum, den Text zu kürzen. Bei einem sehr kleinen Bild hilft das nicht, ein neugieriger Nutzer stolpert darüber.
-Vorschlag: Kein Code-Umbau in c). Als Risiko in `acceptance.md` aufnehmen.
+## Runde 2
+
+Keine neuen Befunde.
+
+Lenses durchgegangen:
+- L1: AK4 („API antwortet mit 422 und die Seite zeigt die Meldung“) im Verhalten erfüllt; die Meldung nennt die Position(en) wie in Gate 1 verlangt.
+- L2: eine Caption, die andere, beide zu lang: alle drei Fälle über die bestehenden Tests und den neuen Unit-Test abgedeckt.
+- L3: jede neue Bedingung (Zweig `body.message` in der Seite, Einzahl/Mehrzahl) hat einen Test, der bei ihrem Fehlen rot wird (belegt).
+- L4: Diff beschränkt sich auf den 422-Zweig und die zugehörigen Tests.
+- L5/L6: Namen (`positions`, `pronoun`) sagen, was sie sind; keine wirkungslosen Zeilen; Meldungstext je Testdatei höchstens zweimal als Literal.
+
+Bewusst nicht erneut gemeldet: Bisektion, Test für `MIN_MARGIN`, Stil-Hinweise aus b)/c), Änderung an T28/T29, „unter 76 px Höhe passt nichts“ (Risiko für die Abnahme).

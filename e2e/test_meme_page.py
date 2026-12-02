@@ -38,6 +38,17 @@ def test_too_long_top_text_shows_the_message(page: Page, square_jpeg: bytes, pf2
     expect(page.get_by_role("img", name="Meme")).to_be_hidden()
 
 
+def test_too_long_top_text_shows_the_message_as_a_sentence(
+    page: Page, square_jpeg: bytes, pf2_text: str
+) -> None:
+    create_square_meme(page, square_jpeg, pf2_text, "")
+
+    expect(page.get_by_role("alert")).to_have_text(
+        "Error 422: Too long for the image, even at the smallest font size: Top text. "
+        "Please shorten it."
+    )
+
+
 def test_too_long_bottom_text_shows_the_message_naming_bottom_text(
     page: Page, square_jpeg: bytes, pf2_text: str
 ) -> None:
