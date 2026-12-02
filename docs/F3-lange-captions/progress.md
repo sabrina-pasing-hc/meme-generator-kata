@@ -33,11 +33,11 @@ Branch: `feature/F3-lange-captions`
 
 Wiederhole für jeden offenen Teilschritt:
 
-- [ ] `implementer` im Modus **Teilschritt <x>** starten (immer ein frischer Agent).
-- [ ] `scripts/verify.sh --fast` selbst ausführen: Die Tests des Teilschritts müssen grün sein, keine vorher grünen Tests dürfen rot werden.
-- [ ] `reviewer` starten mit Ticket-Nummer und Basis-Commit des Teilschritts.
-- [ ] Befunde der Stufe „muss“ oder „sollte“? → `implementer` mit Pfad zu `review-findings.md` starten → zurück zum Review. Befunde, die du bewusst nicht umsetzt, mit Grund in `progress.md` notieren.
-- [ ] `scripts/verify.sh` (komplett) grün → Commit → Teilschritt in `plan.md` abhaken.
+- [x] `implementer` im Modus **Teilschritt <x>** starten (immer ein frischer Agent).
+- [x] `scripts/verify.sh --fast` selbst ausführen: Die Tests des Teilschritts müssen grün sein, keine vorher grünen Tests dürfen rot werden.
+- [x] `reviewer` starten mit Ticket-Nummer und Basis-Commit des Teilschritts.
+- [x] Befunde der Stufe „muss“ oder „sollte“? → `implementer` mit Pfad zu `review-findings.md` starten → zurück zum Review. Befunde, die du bewusst nicht umsetzt, mit Grund in `progress.md` notieren.
+- [x] `scripts/verify.sh` (komplett) grün → Commit → Teilschritt in `plan.md` abhaken.
 
 **Abbruchregel:** Bleibt ein Teilschritt nach drei Implementer-Läufen rot oder im Review hängen, dann `git reset --hard` auf den letzten Commit und ein frischer `implementer` mit dem Hinweis „Prüfe jede Annahme einzeln, bevor du darauf aufbaust“. Scheitert auch das, frag den Menschen.
 
@@ -45,8 +45,8 @@ Wiederhole für jeden offenen Teilschritt:
 
 ### Phase 4: Abnahme
 
-- [ ] `uv run python scripts/render_samples.py` ausführen. Die Bilder landen in `samples/`.
-- [ ] `acceptance.md` schreiben: Was wurde geändert (Dateien, je ein Satz), welche Entscheidungen haben die Agents selbst getroffen (aus `progress.md`), welche Risiken siehst du, welche Review-Befunde wurden bewusst nicht umgesetzt, wo liegen die Sample-Bilder.
+- [x] `uv run python scripts/render_samples.py` ausführen. Die Bilder landen in `samples/`.
+- [x] `acceptance.md` schreiben: Was wurde geändert (Dateien, je ein Satz), welche Entscheidungen haben die Agents selbst getroffen (aus `progress.md`), welche Risiken siehst du, welche Review-Befunde wurden bewusst nicht umgesetzt, wo liegen die Sample-Bilder.
 - [ ] **Gate 3 (Mensch): Abnahme.** WARTE auf Antwort.
 - [ ] Plan enthält falsche Angaben → zurück zu Phase 1, Gate 1.
 - [ ] Konkrete Probleme an Umsetzung und Implementierung → Befunde nach `review-findings.md` → zurück zu Phase 3.
@@ -138,5 +138,6 @@ Neueste Einträge unten. Jeder Eintrag: wer, was, selbst getroffene Entscheidung
   - Selbst entschieden: Unit-Test für B3 ergänzt, weil die neue Bedingung (eins oder beide) sonst keinen roten Test hätte (L3); kein Test bestehender Meldungen musste geändert werden (keiner prüfte den Text „shorten it“).
   - Ergebnis `scripts/verify.sh`: komplett grün (lint, format, types, unit, e2e).
 - 2026-12-02, Orchestrator: d)+e) Review Runde 2 ok (0/0/0). `scripts/verify.sh` komplett grün. index.html unverändert (Anzeige war schon vorhanden). Commit. Phase 3 abgeschlossen.
+- 2026-12-02, Orchestrator: Phase 3 für a)–e) durchlaufen (Phase-3-Checkliste gilt je Teilschritt, siehe Einträge oben). Samples gerendert; zwei veraltete `.jpg` aus der Zeit vor F3 in `samples/` gelöscht (pf2…, tall…). `acceptance.md` geschrieben. Wartet auf Gate 3.
 
 ## Learnings
