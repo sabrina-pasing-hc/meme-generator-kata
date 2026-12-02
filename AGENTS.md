@@ -45,3 +45,10 @@ Läuft auf <http://127.0.0.1:8000>. Umgebungsvariablen: `MEME_PORT`, `MEME_HOST`
 - Jeder pytest-Lauf leert zuerst sein Ausgabeverzeichnis (`--output`, Standard `test-results/`), auch `uv run pytest`. Videos deshalb immer mit `--output videos` aufnehmen, sonst löscht der nächste Testlauf sie.
 - Die Fixture `base_url` in `e2e/conftest.py` startet den Server. In Browser-Tests öffnet `page.goto("/")` deshalb diesen Server.
 - Browser-Tests und Videos haben 800 × 1000 px (`VIEWPORT` in `e2e/conftest.py`): Formular und ein quadratisches Meme passen ohne Scrollen ins Bild.
+
+## Arbeitsweise
+
+- Tickets werden nach [`docs/workflow.md`](docs/workflow.md) umgesetzt: Orchestrator mit den Subagents `planer`, `implementer` und `reviewer` aus `.claude/agents/`.
+- Qualitätsanforderungen für Code und Review: [`docs/review.md`](docs/review.md).
+- `scripts/verify.sh` führt alle Prüfungen aus und gibt nur Fehler ausführlich aus; `--fast` lässt e2e weg.
+- `uv run python scripts/render_samples.py` rendert Beispiel-Memes nach `samples/` zum Ansehen.
