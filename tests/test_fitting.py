@@ -3,57 +3,21 @@
 import math
 
 import pytest
-from PIL import Image, ImageDraw, ImageFont
+from PIL import ImageFont
 
-from meme_generator.fitting import FittedCaption, fit_caption, initial_font_size, stroke_width
-from meme_generator.rendering import FONT_PATH
-
-# The rules from the ticket, written down independently of fitting.py.
-LINE_WIDTH_SHARE = 0.9
-BLOCK_HEIGHT_SHARE = 0.25
-MIN_MARGIN = 4  # px between block and image edge, at least
-MARGIN_HEIGHT_DIVISOR = 40
-MIN_FONT_SIZE = 14
-TOLERANCE = 1  # px, "etwa" in the ticket
-SQUARE = (400, 400)
-WORD = "WORD"
-
-
-# Inputs
-
-
-def typeface(size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(FONT_PATH, size)
-
-
-def fit(text: str, image_size: tuple[int, int]) -> FittedCaption | None:
-    return fit_caption(text, image_size, typeface(initial_font_size(image_size[1])))
-
-
-def repeat_word(count: int) -> str:
-    return " ".join([WORD] * count)
-
-
-# Measuring with Pillow, the same way the Caption is drawn
-
-
-def measure_block(lines: tuple[str, ...], font: ImageFont.FreeTypeFont) -> tuple[float, float]:
-    """Width and height of the block, outline included."""
-    draw = ImageDraw.Draw(Image.new("RGB", (1, 1)))
-    left, top, right, bottom = draw.multiline_textbbox(
-        (0, 0),
-        "\n".join(lines),
-        font=font,
-        stroke_width=stroke_width(int(font.size)),
-        align="center",
-    )
-    return right - left, bottom - top
-
-
-def block_height_limit(image_height: int) -> float:
-    """A quarter of the image minus the margin, so the block and its margin fit in their quarter."""
-    margin = max(MIN_MARGIN, image_height // MARGIN_HEIGHT_DIVISOR)
-    return BLOCK_HEIGHT_SHARE * image_height - margin
+from caption_rules import (
+    LINE_WIDTH_SHARE,
+    MIN_FONT_SIZE,
+    SQUARE,
+    TOLERANCE,
+    assert_fits,
+    block_height_limit,
+    fit,
+    measure_block,
+    repeat_word,
+    typeface,
+)
+from meme_generator.fitting import FittedCaption, initial_font_size
 
 
 def words_per_line(font: ImageFont.FreeTypeFont, max_width: float) -> int:
@@ -69,16 +33,6 @@ def stack_words(count: int, per_line: int) -> tuple[str, ...]:
 
 
 # Expected results
-
-
-def assert_fits(fitted: FittedCaption | None, image_size: tuple[int, int]) -> FittedCaption:
-    assert fitted is not None
-    width, height = image_size
-    block_width, block_height = measure_block(fitted.lines, fitted.font)
-    assert block_width <= LINE_WIDTH_SHARE * width + TOLERANCE
-    assert block_height <= block_height_limit(height) + TOLERANCE
-    assert fitted.stroke_width == stroke_width(int(fitted.font.size))
-    return fitted
 
 
 def assert_nothing_cut(fitted: FittedCaption, text: str) -> None:
@@ -152,13 +106,15 @@ def test_pf1_wraps_into_lines_within_90_percent(pf1_text: str) -> None:
 # AK3: shrink while the block is higher than 1/4 of the image minus the margin
 
 
-def words_filling_the_block(font: ImageFont.FreeTypeFont) -> int:
-    """Word count that fills as many full lines on SQUARE as stay within the block height limit.
+def words_filling_the_block(
+    font: ImageFont.FreeTypeFont, image_size: tuple[int, int] = SQUARE
+) -> int:
+    """Word count that fills as many full lines as stay within the block height limit.
 
     One word more starts another line, and the block gets too high.
     """
-    per_line = words_per_line(font, LINE_WIDTH_SHARE * SQUARE[0])
-    limit = block_height_limit(SQUARE[1])
+    per_line = words_per_line(font, LINE_WIDTH_SHARE * image_size[0])
+    limit = block_height_limit(image_size[1])
     lines = 1
     while measure_block(stack_words((lines + 1) * per_line, per_line), font)[1] <= limit:
         lines += 1
@@ -203,12 +159,29 @@ def test_shrinking_stops_at_a_thirtieth_but_at_least_14(
     assert_nothing_cut(fitted, pf1_text)
 
 
+def test_text_that_fits_only_below_a_thirtieth_is_not_shrunk_that_far() -> None:
+    image_size = (600, 600)
+    lower_limit = image_size[1] // 30
+    assert lower_limit > MIN_FONT_SIZE
+    text = repeat_word(words_filling_the_block(typeface(lower_limit - 1), image_size))
+    fitted = fit(text, image_size)
+    # Until it reports "does not fit" (None), fit_caption returns the caption at the lower limit.
+    assert fitted is None or fitted.font.size >= lower_limit
+
+
 # AK5: a word wider than a line is neither split nor cut
 
 
 def test_pf2_on_a_wide_image_stays_one_whole_line(pf2_text: str) -> None:
     fitted = assert_fits(fit(pf2_text, (1600, 400)), (1600, 400))
     assert fitted.lines == (pf2_text,)
+
+
+def test_pf2_shrinks_until_it_fits_within_90_percent(pf2_text: str) -> None:
+    image_size = (900, 400)
+    fitted = assert_fits(fit(pf2_text, image_size), image_size)
+    assert fitted.lines == (pf2_text,)
+    assert fitted.font.size < initial_font_size(image_size[1])
 
 
 def test_pf2_on_a_square_image_does_not_fit(pf2_text: str) -> None:

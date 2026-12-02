@@ -1,14 +1,23 @@
-# Review-Befunde F3-lange-captions, Basis c059ff5
+# Review-Befunde F3-lange-captions, Basis a1a6044
 
-Teilschritt a) (Umbruch an Wortgrenzen bei Startgröße), Runde 2. Geprüft: `git diff c059ff5 -- src` (uncommitted), `scripts/verify.sh --fast` (lint, format, types grün; unit 18 rot / 17 grün, dieselben roten Tests wie in Runde 1). Rot sind nur Tests der späteren Teilschritte (Verkleinern, Untergrenze, 422) sowie T5/T6/T14, die laut Orchestrator erst nach b) grün werden (T5/T6 scheitern an der Blockhöhe 95 bzw. 151 px > 90 px, nicht an der Breite); deren Fehlen ist kein Befund.
+Teilschritt b), Runde 3. Geprüft: `git diff a1a6044 -- src tests` (uncommitted, neu `tests/caption_rules.py`), `scripts/verify.sh --fast`: lint, format, types grün; unit 8 rot / 31 grün, rot nur die Tests zu `None`/`CaptionTooLong`/422 aus c) und d) (kein Befund). Zusätzlich in einer Kopie im Scratchpad (Worktree unverändert): Mutationen in `fitting.py` und `rendering.py` gegen `pytest tests`; gerenderte Tinte für 1 bis 30 Wörter auf 7 Bildgrößen (60 × 60 bis 1600 × 400, auch 300 × 1200 und 1200 × 300), Top und Bottom.
 
-## Status der Befunde aus Runde 1
+## Status der Befunde aus Runde 2
 
-- **B1 [sollte] Startgröße in `render_caption` wirkungslos: erledigt.** `_font()` (`src/meme_generator/rendering.py:31-34`) lädt nur noch die Schriftart ohne Größe und ist einmal gecacht; `load_font()` und `render_caption` rufen es auf, `rendering.py` importiert `initial_font_size` nicht mehr. Die Startgröße wird nur noch in `fit_caption` (`src/meme_generator/fitting.py:36`) festgelegt, der Docstring passt zum Aufrufer.
-- **B2 [Hinweis] Kleine Vereinfachungen: erledigt.** (1) `size` ist lokale Variable (`fitting.py:36-38`), kein `int(sized_font.size)` mehr. (2) `_wrap_words` misst nur, wenn es schon eine Zeile gibt (`fitting.py:54`, Kurzschluss von `lines and fits(...)`).
+- **B1 [sollte] Tinte an zwei Stellen gemessen: behoben.** `multiline_textbbox` steht im Code nur noch in `measure_ink` (`fitting.py:83-96`); `fit_caption` nimmt daraus Breite/Höhe, `write` in `render_caption` (`rendering.py:57-60`) `ink_top`/`ink_bottom`. Mutationen: `height - margin - ink_bottom` → `height - margin` macht 2 Tests rot, `anchor="ma"` → `"la"` 2 Tests rot, ohne `stroke_width` in `measure_ink` 6 Tests rot. Tinte in allen 50 passenden Fällen zwischen Rand und Viertelslinie und innerhalb 5–95 % der Breite (0 Abweichungen).
+- **B2 [Hinweis] Mindestrand 4 px ohne Test:** laut `progress.md` bewusst nicht umgesetzt, kein erneuter Befund.
+- **B3 [Hinweis] Rendering-Test in `test_fitting.py`: behoben.** Test steht in `tests/test_rendering.py:79-99`, gemeinsame Regeln und Helfer in `tests/caption_rules.py`, gruppiert nach Eingaben, Messen und erwarteten Ergebnissen.
 
-## Befunde dieser Runde
+## B1 [Hinweis] Verschobener Test nutzt die Kurzformen seiner neuen Datei nicht
+Lens: L5 Clean Code · Ort: `tests/test_rendering.py:79`, `tests/test_rendering.py:88`
+Befund: Der nach `test_rendering.py` verschobene Test schreibt `CaptionPosition.TOP`/`CaptionPosition.BOTTOM` und baut sein Bild mit `Image.new("RGB", SQUARE, (60, 120, 160))`. Die Datei hat dafür schon `TOP, BOTTOM` (Zeile 17) und den Helfer `square_image()` (Zeile 26) mit genau diesem Bild; der Nachbartest `test_pf1_stays_inside_its_quarter_and_90_percent_of_the_width` nutzt beides.
+Warum: Qualitätsanforderungen 10 und 11 (vorhandene Helfer nutzen, Muster der Datei einhalten). Kein Einfluss auf das Verhalten, deshalb nur Hinweis.
+Vorschlag: Im verschobenen Test `[TOP, BOTTOM]`, `position is TOP` und `source = square_image()` verwenden.
 
-Keine.
+## B2 [Hinweis] `align="center"` in `measure_ink` ändert die genutzten Werte nicht
+Lens: L6 Schlanker Code · Ort: `src/meme_generator/fitting.py:94`
+Befund: Ohne `align="center"` bleiben alle Tests unverändert (8 rot / 31 grün). Gemessen in 72 Fällen (6 Größen, 4 mehrzeilige Texte mit ungleich breiten Zeilen, 3 Konturbreiten): Breite, `top` und `bottom` der Bounding-Box sind mit und ohne `align` gleich; nur `left` kann sich verschieben, und das nutzt kein Aufrufer.
+Warum: Qualitätsanforderung 1 (keine wirkungslosen Argumente). Dagegen spricht, dass die Messung so denselben Aufruf spiegelt wie `multiline_text` beim Zeichnen und der Docstring das zusagt; eine Wirkung auf die Breite ist bei Glyphen mit stark abweichendem Seitenabstand theoretisch denkbar, aber nicht belegt. Deshalb nur Hinweis.
+Vorschlag: Entweder `align="center"` streichen, oder bewusst stehen lassen und im Docstring von `measure_ink` mit einem Halbsatz begründen („gleiche Argumente wie beim Zeichnen“).
 
-Nachgeprüft ohne Befund: L1 Startgröße 1/10 der Höhe und Umbruch auf 90 % der Breite an Wortgrenzen sind umgesetzt, ein zu breites Wort steht allein und wird nicht abgeschnitten. L2 Grenzfälle aus Runde 1 (nur Leerzeichen, Zeilenumbruch/Tab/Mehrfach-Leerzeichen als Wortgrenze, überlanges Wort, 5 × 5 px) sind von der Änderung nicht berührt, `_wrap_words` ist bis auf den Helfer `fits` unverändert. L4 Umfang: nur die Korrekturen aus B1/B2, nichts aus späteren Teilschritten vorgezogen. L5/L6: Namen mit Verb (`fit_caption`, `_wrap_words`, `fits`), Konstanten benannt, keine wirkungslosen Argumente mehr.
+Nachgeprüft ohne Befund: L1 alle b)-Tests grün; Blöcke samt Rand im Viertel (Messung oben). L2 wie in Runde 2, Logik nur verschoben. L3 Mutationen oben; ohne Breitenbedingung in `fit_caption` weiter 1 Test rot. Die doppelte Messung (`fit_caption` misst die gewählte Fassung, `render_caption` misst sie mit derselben Funktion erneut) ist eine einzige Messstelle und kostet eine Bounding-Box je Caption. L4 Umfang: nur Verschiebung der Testhelfer, Inhalte unverändert (per Diff verglichen); `measure_block` in `caption_rules.py` bleibt absichtlich unabhängig von `measure_ink`, damit die Tests das Ticket prüfen. L5 `measure_ink` hat ein Verb und sagt, was sie liefert; `caption_rules.py` wird von pytest nicht gesammelt und von pyright aufgelöst. L6 Konstanten benannt, keine neuen Literale mit fachlicher Bedeutung.

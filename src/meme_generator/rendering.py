@@ -6,7 +6,12 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from meme_generator.fitting import FittedCaption, fit_caption
+from meme_generator.fitting import (
+    FittedCaption,
+    calculate_caption_margin,
+    fit_caption,
+    measure_ink,
+)
 
 FONT_PATH = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "Anton-Regular.ttf"
 FILL = "white"
@@ -46,14 +51,17 @@ def render_caption(
     meme = frame.copy()
     width, height = meme.size
     font = _font()
-    margin = max(4, height // 40)
+    margin = calculate_caption_margin(height)
     draw = ImageDraw.Draw(meme)
 
-    def write(xy: tuple[float, float], fitted: FittedCaption, anchor: str) -> None:
+    def write(fitted: FittedCaption, position: CaptionPosition) -> None:
+        """Put the ink at the margin, not the ascender line: `fit_caption` measures the ink."""
+        _, ink_top, _, ink_bottom = measure_ink(fitted)
+        y = margin - ink_top if position is CaptionPosition.TOP else height - margin - ink_bottom
         draw.multiline_text(
-            xy,
+            (width / 2, y),
             "\n".join(fitted.lines),
-            anchor=anchor,
+            anchor="ma",
             align="center",
             font=fitted.font,
             fill=FILL,
@@ -62,7 +70,7 @@ def render_caption(
         )
 
     if top_text:
-        write((width / 2, margin), fit_caption(top_text.upper(), meme.size, font), "ma")
+        write(fit_caption(top_text.upper(), meme.size, font), CaptionPosition.TOP)
     if bottom_text:
-        write((width / 2, height - margin), fit_caption(bottom_text.upper(), meme.size, font), "md")
+        write(fit_caption(bottom_text.upper(), meme.size, font), CaptionPosition.BOTTOM)
     return meme

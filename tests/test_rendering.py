@@ -1,6 +1,17 @@
 import pytest
 from PIL import Image, ImageChops
 
+from caption_rules import (
+    BLOCK_HEIGHT_SHARE,
+    SQUARE,
+    TOLERANCE,
+    assert_fits,
+    block_height_limit,
+    fit,
+    margin,
+    measure_block,
+    repeat_word,
+)
 from meme_generator.rendering import CaptionPosition, CaptionTooLong, render_caption
 
 TOP, BOTTOM = CaptionPosition.TOP, CaptionPosition.BOTTOM
@@ -63,6 +74,29 @@ def test_pf1_stays_inside_its_quarter_and_90_percent_of_the_width(
         assert lower <= height / 4 + 1
     else:
         assert upper >= height * 3 / 4 - 1
+
+
+@pytest.mark.parametrize("position", [CaptionPosition.TOP, CaptionPosition.BOTTOM])
+def test_drawn_block_that_just_fits_stays_inside_its_quarter_with_its_margin(
+    position: CaptionPosition,
+) -> None:
+    text = repeat_word(5)  # shrinks to two lines that just fit on SQUARE
+    fitted = assert_fits(fit(text, SQUARE), SQUARE)
+    assert (
+        measure_block(fitted.lines, fitted.font)[1] > block_height_limit(SQUARE[1]) - 2 * TOLERANCE
+    )
+    source = Image.new("RGB", SQUARE, (60, 120, 160))
+    top_text, bottom_text = (text, None) if position is CaptionPosition.TOP else (None, text)
+    ink = ImageChops.difference(source, render_caption(source, top_text, bottom_text)).getbbox()
+    assert ink is not None
+    _, ink_top, _, ink_bottom = ink
+    height = SQUARE[1]
+    if position is CaptionPosition.TOP:
+        assert margin(height) - TOLERANCE <= ink_top
+        assert ink_bottom <= BLOCK_HEIGHT_SHARE * height + TOLERANCE
+    else:
+        assert (1 - BLOCK_HEIGHT_SHARE) * height - TOLERANCE <= ink_top
+        assert ink_bottom <= height - margin(height) + TOLERANCE
 
 
 @pytest.mark.parametrize(
