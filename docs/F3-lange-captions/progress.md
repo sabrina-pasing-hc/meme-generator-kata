@@ -47,10 +47,10 @@ Wiederhole für jeden offenen Teilschritt:
 
 - [x] `uv run python scripts/render_samples.py` ausführen. Die Bilder landen in `samples/`.
 - [x] `acceptance.md` schreiben: Was wurde geändert (Dateien, je ein Satz), welche Entscheidungen haben die Agents selbst getroffen (aus `progress.md`), welche Risiken siehst du, welche Review-Befunde wurden bewusst nicht umgesetzt, wo liegen die Sample-Bilder.
-- [ ] **Gate 3 (Mensch): Abnahme.** WARTE auf Antwort.
+- [x] **Gate 3 (Mensch): Abnahme.** WARTE auf Antwort.
 - [ ] Plan enthält falsche Angaben → zurück zu Phase 1, Gate 1.
 - [ ] Konkrete Probleme an Umsetzung und Implementierung → Befunde nach `review-findings.md` → zurück zu Phase 3.
-- [ ] Passt alles → Learnings aus dem menschlichen Feedback in `progress.md` festhalten. Was für künftige Tickets gilt, als Vorschlag für `AGENTS.md` oder `docs/review.md` formulieren und dem Menschen zeigen.
+- [x] Passt alles → Learnings aus dem menschlichen Feedback in `progress.md` festhalten. Was für künftige Tickets gilt, als Vorschlag für `AGENTS.md` oder `docs/review.md` formulieren und dem Menschen zeigen.
 - [ ] Push nur auf ausdrückliche Freigabe.
 
 ## Log
@@ -139,5 +139,14 @@ Neueste Einträge unten. Jeder Eintrag: wer, was, selbst getroffene Entscheidung
   - Ergebnis `scripts/verify.sh`: komplett grün (lint, format, types, unit, e2e).
 - 2026-12-02, Orchestrator: d)+e) Review Runde 2 ok (0/0/0). `scripts/verify.sh` komplett grün. index.html unverändert (Anzeige war schon vorhanden). Commit. Phase 3 abgeschlossen.
 - 2026-12-02, Orchestrator: Phase 3 für a)–e) durchlaufen (Phase-3-Checkliste gilt je Teilschritt, siehe Einträge oben). Samples gerendert; zwei veraltete `.jpg` aus der Zeit vor F3 in `samples/` gelöscht (pf2…, tall…). `acceptance.md` geschrieben. Wartet auf Gate 3.
+- 2026-12-02, Gate 3 (Mensch): abgenommen, ohne weiteres Feedback. Push steht aus (nur auf ausdrückliche Freigabe).
 
 ## Learnings
+
+- **Fehlermeldungen sagen, welches Feld schuld ist.** Der Mensch wollte in Gate 1, dass die 422-Meldung Top text / Bottom text nennt, obwohl das Ticket es nicht verlangte.
+- **„Passt ins Viertel“ heißt sichtbar samt Rand.** Der Mensch hat die strengere Auslegung gewählt (Block ≤ h/4 − Rand), nicht die rechnerische (Block ≤ h/4).
+- **Der Plan rechnete Grenzwerte nicht am konkreten Fall nach.** Rand und Blockgrenze widersprachen sich (PF1 ragte bis y = 109); das fiel erst beim Schreiben der Tests auf und kostete eine Plan-Korrektur und drei Test-Anpassungen (T5, T8–T10, T17).
+- **Messen und Zeichnen müssen dieselbe Messung nutzen.** Zwei getrennte Bounding-Box-Berechnungen (Anker `ma`/`md` vs. `multiline_textbbox`) ließen knapp passende Blöcke aus dem Viertel ragen; die Tests mit PF1 bemerkten das nicht, erst Mutationen des Reviewers.
+- **Mutationsproben im Review finden Testlücken.** Breitenbedingung, Untergrenze 1/30 und die Anzeige der Meldung waren nur durch Mutationen als ungetestet erkennbar.
+- **`ruff format` formatiert Python-Codeblöcke in Markdown.** Ohne `extend-exclude = ["docs"]` wird `verify.sh` durch Plan-Dateien rot.
+- **„verify.sh komplett grün vor jedem Commit“ passt nicht zu Tests, die vorab für alle Teilschritte geschrieben werden.** Gearbeitet wurde mit „Tests des Teilschritts grün, keine ungeplanten Roten“.
